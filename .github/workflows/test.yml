@@ -1,0 +1,29 @@
+name: Test
+
+# runs on every PR and feature branch push; never publishes anything
+on:
+  pull_request:
+  push:
+    branches-ignore:
+      - main
+      - next
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts
+
+      - name: Run tests
+        run: npm test -- --run
+
+      - name: Build
+        run: npm run build
