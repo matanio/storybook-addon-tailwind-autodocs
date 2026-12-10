@@ -32,6 +32,15 @@ export class ConfigLoader extends ThemeLoader {
                 fontSize: resolvedConfig.theme.fontSize,
                 fontFamily: resolvedConfig.theme.fontFamily,
                 fontWeight: resolvedConfig.theme.fontWeight,
+                spacing: resolvedConfig.theme.spacing || {},
+                screens: resolvedConfig.theme.screens || {},
+                boxShadow: resolvedConfig.theme.boxShadow || {},
+                borderRadius: resolvedConfig.theme.borderRadius || {},
+                opacity: resolvedConfig.theme.opacity || {},
+                transitionDuration:
+                    resolvedConfig.theme.transitionDuration || {},
+                transitionTimingFunction:
+                    resolvedConfig.theme.transitionTimingFunction || {},
             },
         };
     }

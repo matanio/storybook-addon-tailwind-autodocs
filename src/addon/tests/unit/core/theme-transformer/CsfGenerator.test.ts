@@ -1,8 +1,20 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { CsfGenerator } from '../../../../core/theme-transformer';
 import { Color, AddonOptions } from '../../../../core/theme-transformer';
+import { ThemeData } from '../../../../types';
 
 vi.mock('../../../../core/theme-transformer/AddonOptions');
+
+const emptyData = (): ThemeData => ({
+    colors: [],
+    typography: { type: {}, weight: {}, size: {} },
+    spacing: {},
+    screens: {},
+    shadows: {},
+    borderRadius: {},
+    opacity: {},
+    transitions: { duration: {}, timing: {} },
+});
 
 describe('CsfGenerator', () => {
     let mockAddonOptions: AddonOptions;
@@ -21,39 +33,28 @@ describe('CsfGenerator', () => {
 
     it('renders fallback message when colors are empty', () => {
         const generator = new CsfGenerator(mockAddonOptions);
-        const result = generator.generate([], {
-            type: {},
-            weight: {},
-            size: {},
-        });
+        const result = generator.generate(emptyData());
         expect(result).toContain(
             'No colors detected. To see a color, add it to your Tailwind configuration'
         );
     });
 
-    it('renders ColorItem when colors are present', () => {
-        const colors = [
-            new Color('brandPrimary', { brandPrimary: '#ff0000' }),
-            new Color('brandSecondary', { brandSecondary: '#0000ff' }),
-        ];
+    it('renders color swatches when colors are present', () => {
         const generator = new CsfGenerator(mockAddonOptions);
-        const result = generator.generate(colors, {
-            type: {},
-            weight: {},
-            size: {},
+        const result = generator.generate({
+            ...emptyData(),
+            colors: [
+                new Color('brandPrimary', { brandPrimary: '#ff0000' }),
+                new Color('brandSecondary', { brandSecondary: '#0000ff' }),
+            ],
         });
-        expect(result).toContain('ColorItem');
         expect(result).toContain('brandPrimary');
         expect(result).toContain('brandSecondary');
     });
 
     it('renders fallback message when typography is empty', () => {
         const generator = new CsfGenerator(mockAddonOptions);
-        const result = generator.generate([], {
-            type: {},
-            weight: {},
-            size: {},
-        });
+        const result = generator.generate(emptyData());
         expect(result).toContain(
             'No font families detected. To see typography, add a font family to your Tailwind configuration,'
         );
@@ -61,12 +62,14 @@ describe('CsfGenerator', () => {
 
     it('renders font families when typography is present', () => {
         const generator = new CsfGenerator(mockAddonOptions);
-        const typography = {
-            type: { sans: 'Helvetica, Arial', serif: 'Georgia, Times' },
-            weight: { normal: '400', bold: '700' },
-            size: { sm: '16px', lg: '32px' },
-        };
-        const result = generator.generate([], typography);
+        const result = generator.generate({
+            ...emptyData(),
+            typography: {
+                type: { sans: 'Helvetica, Arial', serif: 'Georgia, Times' },
+                weight: { normal: '400', bold: '700' },
+                size: { sm: '16px', lg: '32px' },
+            },
+        });
         expect(result).toContain('FontHeaderSection');
         expect(result).toContain('Helvetica, Arial');
         expect(result).toContain('Georgia, Times');
@@ -78,11 +81,7 @@ describe('CsfGenerator', () => {
 
     it('generates multi-story when forceSingleDoc is not set', () => {
         const generator = new CsfGenerator(mockAddonOptions);
-        const result = generator.generate([], {
-            type: {},
-            weight: {},
-            size: {},
-        });
+        const result = generator.generate(emptyData());
         expect(result).toContain('export const Colors');
         expect(result).toContain('export const Typography');
     });
@@ -93,11 +92,7 @@ describe('CsfGenerator', () => {
             path: 'Theme/All Theme',
         };
         const generator = new CsfGenerator(mockAddonOptions);
-        const result = generator.generate([], {
-            type: {},
-            weight: {},
-            size: {},
-        });
+        const result = generator.generate(emptyData());
         expect(result).toContain('export const AllTheme');
         expect(result).not.toContain('export const Colors');
         expect(result).not.toContain('export const Typography');
@@ -108,14 +103,16 @@ describe('CsfGenerator', () => {
             name: 'AllTheme',
             path: 'Theme/AllTheme',
         };
-        const colors = [new Color('primary', { primary: '#ff0000' })];
-        const typography = {
-            type: { sans: 'Helvetica' },
-            weight: { normal: '400' },
-            size: { sm: '16px' },
-        };
         const generator = new CsfGenerator(mockAddonOptions);
-        const result = generator.generate(colors, typography);
+        const result = generator.generate({
+            ...emptyData(),
+            colors: [new Color('primary', { primary: '#ff0000' })],
+            typography: {
+                type: { sans: 'Helvetica' },
+                weight: { normal: '400' },
+                size: { sm: '16px' },
+            },
+        });
         expect(result).toContain('<HorizontalRule />');
     });
 
@@ -125,12 +122,10 @@ describe('CsfGenerator', () => {
             name: 'AllTheme',
             path: 'Theme/AllTheme',
         };
-        const colors = [new Color('primary', { primary: '#ff0000' })];
         const generator = new CsfGenerator(mockAddonOptions);
-        const result = generator.generate(colors, {
-            type: {},
-            weight: {},
-            size: {},
+        const result = generator.generate({
+            ...emptyData(),
+            colors: [new Color('primary', { primary: '#ff0000' })],
         });
         const hrCount = (result.match(/<HorizontalRule \/>/g) || []).length;
         expect(hrCount).toBe(0);
@@ -139,11 +134,7 @@ describe('CsfGenerator', () => {
     it('only generates enabled sections in multi-story', () => {
         mockAddonOptions.sections = [{ name: 'Colors', path: 'Theme/Colors' }];
         const generator = new CsfGenerator(mockAddonOptions);
-        const result = generator.generate([], {
-            type: {},
-            weight: {},
-            size: {},
-        });
+        const result = generator.generate(emptyData());
         expect(result).toContain('export const Colors');
         expect(result).not.toContain('export const Typography');
     });
@@ -157,10 +148,13 @@ describe('CsfGenerator', () => {
             path: 'Theme/All Theme',
         };
         const generator = new CsfGenerator(mockAddonOptions);
-        const result = generator.generate([], {
-            type: { sans: 'Helvetica' },
-            weight: { normal: '400' },
-            size: { sm: '16px' },
+        const result = generator.generate({
+            ...emptyData(),
+            typography: {
+                type: { sans: 'Helvetica' },
+                weight: { normal: '400' },
+                size: { sm: '16px' },
+            },
         });
         expect(result).toContain('export const AllTheme');
         expect(result).toContain('FontHeaderSection');

@@ -35,9 +35,13 @@ export interface ResolvedConfig {
         fontSize: Record<string, any>;
         fontFamily: Record<string, any>;
         fontWeight: Record<string, any>;
-        // screens: Record<string, any>; // TODO
-        // spacing: Record<string, any>; // TODO
-        // borderRadius: Record<string, any>; // TODO
+        spacing: Record<string, any>;
+        screens: Record<string, any>;
+        boxShadow: Record<string, any>;
+        borderRadius: Record<string, any>;
+        opacity: Record<string, any>;
+        transitionDuration: Record<string, any>;
+        transitionTimingFunction: Record<string, any>;
     };
 }
 
@@ -45,6 +49,22 @@ export interface Typography {
     type: Record<string, string>;
     weight: Record<string, string>;
     size: Record<string, string>;
+}
+
+export interface Transitions {
+    duration: Record<string, string>;
+    timing: Record<string, string>;
+}
+
+export interface ThemeData {
+    colors: import('./core/theme-transformer/Color').Color[];
+    typography: Typography;
+    spacing: Record<string, string>;
+    screens: Record<string, string>;
+    shadows: Record<string, string>;
+    borderRadius: Record<string, string>;
+    opacity: Record<string, string>;
+    transitions: Transitions;
 }
 
 export type ThemeCssVariables = Record<

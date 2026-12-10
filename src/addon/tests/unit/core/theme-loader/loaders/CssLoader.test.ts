@@ -37,6 +37,16 @@ describe('CssLoader', () => {
             restoreRequireModule();
         });
 
+        const emptyNewSections = {
+            spacing: {},
+            screens: {},
+            boxShadow: {},
+            borderRadius: {},
+            opacity: {},
+            transitionDuration: {},
+            transitionTimingFunction: {},
+        };
+
         it('maps theme variables to Tailwind config', async () => {
             const mockParser = makeMockParser({
                 color: { 'primary-100': '#f00', 'primary-200': '#c00' },
@@ -51,25 +61,21 @@ describe('CssLoader', () => {
                     gray: { 100: '#eee' },
                     black: '#000',
                     white: '#fff',
-                    primary: {
-                        '100': '#f00',
-                        '200': '#c00',
-                    },
+                    primary: { '100': '#f00', '200': '#c00' },
                 },
                 fontFamily: {
                     mono: ['Menlo', 'monospace'],
                     sans: ['Arial', 'sans-serif'],
                 },
-                fontWeight: {
-                    normal: '400',
-                    bold: '700',
-                },
+                fontWeight: { normal: '400', bold: '700' },
                 fontSize: {
                     sm: ['0.875rem', { lineHeight: '1.25rem' }],
                     lg: '1.125rem',
                 },
+                ...emptyNewSections,
             });
         });
+
         it('discards previous variables after a global reset', async () => {
             const mockParser = makeMockParser({
                 '*': { '*': 'initial' },
@@ -81,64 +87,41 @@ describe('CssLoader', () => {
             const loader = new CssLoader(mockParser as any);
             const result = await loader.getTailwindTheme('fake/path/theme.css');
             expect(result.theme).toStrictEqual({
-                colors: {
-                    secondary: '#000',
-                },
+                colors: { secondary: '#000' },
                 fontFamily: {},
                 fontWeight: {},
                 fontSize: {},
+                ...emptyNewSections,
             });
         });
 
         it('does not resolve references to variables defined before a namespace reset', async () => {
             const mockParser = makeMockParser({
-                font: {
-                    '*': 'initial',
-                    sans: ['var(--font-inter)'],
-                },
+                font: { '*': 'initial', sans: ['var(--font-inter)'] },
             });
             const loader = new CssLoader(mockParser as any);
             const result = await loader.getTailwindTheme('fake/path/theme.css');
             expect(result.theme).toStrictEqual({
-                colors: {
-                    gray: { 100: '#eee' },
-                    black: '#000',
-                    white: '#fff',
-                },
-                fontFamily: {
-                    sans: ['var(--font-inter)'],
-                },
-                fontWeight: {
-                    normal: '400',
-                },
-                fontSize: {
-                    sm: ['0.875rem', { lineHeight: '1.25rem' }],
-                },
+                colors: { gray: { 100: '#eee' }, black: '#000', white: '#fff' },
+                fontFamily: { sans: ['var(--font-inter)'] },
+                fontWeight: { normal: '400' },
+                fontSize: { sm: ['0.875rem', { lineHeight: '1.25rem' }] },
+                ...emptyNewSections,
             });
         });
 
         it('does not resolve references to color variables defined before a namespace reset', async () => {
             const mockParser = makeMockParser({
-                color: {
-                    '*': 'initial',
-                    secondary: 'var(--color-primary)',
-                },
+                color: { '*': 'initial', secondary: 'var(--color-primary)' },
             });
             const loader = new CssLoader(mockParser as any);
             const result = await loader.getTailwindTheme('fake/path/theme.css');
             expect(result.theme).toStrictEqual({
-                colors: {
-                    secondary: 'var(--color-primary)',
-                },
-                fontFamily: {
-                    mono: ['Menlo', 'monospace'],
-                },
-                fontWeight: {
-                    normal: '400',
-                },
-                fontSize: {
-                    sm: ['0.875rem', { lineHeight: '1.25rem' }],
-                },
+                colors: { secondary: 'var(--color-primary)' },
+                fontFamily: { mono: ['Menlo', 'monospace'] },
+                fontWeight: { normal: '400' },
+                fontSize: { sm: ['0.875rem', { lineHeight: '1.25rem' }] },
+                ...emptyNewSections,
             });
         });
 
@@ -150,20 +133,11 @@ describe('CssLoader', () => {
             const loader = new CssLoader(mockParser as any);
             const result = await loader.getTailwindTheme('fake/path/theme.css');
             expect(result.theme).toStrictEqual({
-                colors: {
-                    gray: { 100: '#eee' },
-                    black: '#111',
-                    white: '#fff',
-                },
-                fontFamily: {
-                    mono: ['Fira Mono', 'monospace'],
-                },
-                fontWeight: {
-                    normal: '400',
-                },
-                fontSize: {
-                    sm: ['0.875rem', { lineHeight: '1.25rem' }],
-                },
+                colors: { gray: { 100: '#eee' }, black: '#111', white: '#fff' },
+                fontFamily: { mono: ['Fira Mono', 'monospace'] },
+                fontWeight: { normal: '400' },
+                fontSize: { sm: ['0.875rem', { lineHeight: '1.25rem' }] },
+                ...emptyNewSections,
             });
         });
     });

@@ -1,5 +1,5 @@
 import { Color } from './Color';
-import { Typography } from '../../types';
+import { Typography, Transitions } from '../../types';
 import { UnitConverter } from '../../util';
 
 export class ThemePreparer {
@@ -66,6 +66,109 @@ export class ThemePreparer {
                 return numA - numB;
             })
         );
+    }
+
+    public prepareSpacingForCsf(
+        spacing: Record<string, any>
+    ): Record<string, string> {
+        const result: Record<string, string> = {};
+        for (const key in spacing) {
+            const val = spacing[key];
+            if (typeof val === 'string') {
+                result[key] = this.unitConverter.toPx(val);
+            }
+        }
+        return Object.fromEntries(
+            Object.entries(result).sort(
+                ([, a], [, b]) => parseFloat(a) - parseFloat(b)
+            )
+        );
+    }
+
+    public prepareScreensForCsf(
+        screens: Record<string, any>
+    ): Record<string, string> {
+        const result: Record<string, string> = {};
+        for (const key in screens) {
+            const val = screens[key];
+            if (typeof val === 'string') {
+                result[key] = val;
+            } else if (val && typeof val === 'object' && val.min) {
+                result[key] = val.min;
+            }
+        }
+        return Object.fromEntries(
+            Object.entries(result).sort(
+                ([, a], [, b]) => parseFloat(a) - parseFloat(b)
+            )
+        );
+    }
+
+    public prepareShadowsForCsf(
+        boxShadow: Record<string, any>
+    ): Record<string, string> {
+        const result: Record<string, string> = {};
+        for (const key in boxShadow) {
+            const val = boxShadow[key];
+            if (typeof val === 'string') result[key] = val;
+        }
+        return result;
+    }
+
+    public prepareBorderRadiusForCsf(
+        borderRadius: Record<string, any>
+    ): Record<string, string> {
+        const result: Record<string, string> = {};
+        for (const key in borderRadius) {
+            const val = borderRadius[key];
+            if (typeof val === 'string') {
+                result[key] = this.unitConverter.toPx(val);
+            }
+        }
+        return result;
+    }
+
+    public prepareOpacityForCsf(
+        opacity: Record<string, any>
+    ): Record<string, string> {
+        const result: Record<string, string> = {};
+        for (const key in opacity) {
+            const val = opacity[key];
+            if (typeof val === 'string' || typeof val === 'number') {
+                result[key] = String(val);
+            }
+        }
+        return Object.fromEntries(
+            Object.entries(result).sort(
+                ([, a], [, b]) => parseFloat(a) - parseFloat(b)
+            )
+        );
+    }
+
+    public prepareTransitionsForCsf(
+        duration: Record<string, any>,
+        timing: Record<string, any>
+    ): Transitions {
+        const durationResult: Record<string, string> = {};
+        for (const key in duration) {
+            const val = duration[key];
+            if (typeof val === 'string' || typeof val === 'number') {
+                durationResult[key] = String(val);
+            }
+        }
+        const timingResult: Record<string, string> = {};
+        for (const key in timing) {
+            const val = timing[key];
+            if (typeof val === 'string') timingResult[key] = val;
+        }
+        return {
+            duration: Object.fromEntries(
+                Object.entries(durationResult).sort(
+                    ([, a], [, b]) => parseFloat(a) - parseFloat(b)
+                )
+            ),
+            timing: timingResult,
+        };
     }
 
     private extractFontSizes(

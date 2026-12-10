@@ -10,7 +10,6 @@ export default {
                     200: '#f12000',
                     300: '#ff3202',
                     400: '#ff0220',
-                    // 500: '#ff0120',
                 },
             },
             fontSize: {
@@ -18,6 +17,22 @@ export default {
             },
             fontFamily: {
                 Inter: ['Inter', 'sans-serif'],
+            },
+            spacing: {
+                128: '32rem',
+                144: '36rem',
+            },
+            borderRadius: {
+                '4xl': '2rem',
+                '5xl': '3rem',
+            },
+            boxShadow: {
+                'brand': '0 4px 24px 0 rgba(255, 0, 64, 0.25)',
+            },
+            opacity: {
+                15: '0.15',
+                35: '0.35',
+                85: '0.85',
             },
         },
     },

@@ -1,8 +1,16 @@
-import { Color } from './Color';
-import { Typography } from '../../types';
+import { ThemeData } from '../../types';
 import { AddonOptions } from './AddonOptions';
 import { sanitizeExportName } from '../../util';
-import { renderColors, renderTypography } from './sections';
+import {
+    renderColors,
+    renderTypography,
+    renderSpacing,
+    renderScreens,
+    renderShadows,
+    renderBorderRadius,
+    renderOpacity,
+    renderTransitions,
+} from './sections';
 
 export class CsfGenerator {
     private addonOptions: AddonOptions;
@@ -15,21 +23,19 @@ export class CsfGenerator {
         return this.addonOptions.sections.map(section => section.name);
     }
 
-    public generate(colors: Color[], typography: Typography): string {
+    public generate(data: ThemeData): string {
         if (this.addonOptions.forceSingleDoc !== undefined) {
             return this.generateSingleStory(
-                colors,
-                typography,
+                data,
                 sanitizeExportName(this.addonOptions.forceSingleDoc.name)
             );
         }
-        return this.generateMultiStory(colors, typography);
+        return this.generateMultiStory(data);
     }
 
     private generateCommonCode(): string {
         return `
         import { styled, ThemeProvider, themes, ensure } from 'storybook/theming';
-        import { ColorPalette, ColorItem, Typeset } from '@storybook/addon-docs/blocks';
         import { useGlobals } from 'storybook/preview-api';
 
         export default {
@@ -64,11 +70,12 @@ export class CsfGenerator {
           [\`@media (min-width: 600px)\`]: {}
         }));
 
-        const Container = styled.div(() => ({
+        const Container = styled.div(({ theme }) => ({
             maxWidth: '1000px',
             width: '100%',
             minWidth: '0px',
             overflowX: 'auto',
+            fontFamily: theme.typography.fonts.base,
         }));
 
         // Inspired by https://github.com/storybookjs/storybook/blob/main/code/addons/docs/src/blocks/components/DocsPage.tsx
@@ -131,7 +138,8 @@ export class CsfGenerator {
         }));
 
         const CustomBadge = styled.span(({ theme }) => ({
-            display: 'inline-block',
+            display: 'inline-flex',
+            alignItems: 'center',
             fontSize: '10px',
             fontFamily: theme.typography.fonts.base,
             fontWeight: theme.typography.weight.bold,
@@ -139,69 +147,57 @@ export class CsfGenerator {
             border: \`1px solid \${theme.color.secondary}\`,
             borderRadius: '3px',
             padding: '1px 5px',
-            marginLeft: '8px',
+            marginLeft: '4px',
             verticalAlign: 'middle',
+            lineHeight: 1,
+            flexShrink: 0,
             textTransform: 'uppercase',
             letterSpacing: '0.5px',
         }));
         `;
     }
 
-    private generateMultiStory(
-        colors: Color[],
-        typography: Typography
-    ): string {
+    private renderSection(section: string, data: ThemeData): string {
+        switch (section) {
+            case 'Colors':     return renderColors(data.colors);
+            case 'Typography': return renderTypography(data.typography);
+            case 'Spacing':    return renderSpacing(data.spacing);
+            case 'Screens':    return renderScreens(data.screens);
+            case 'Shadows':    return renderShadows(data.shadows);
+            case 'Border Radius': return renderBorderRadius(data.borderRadius);
+            case 'Opacity':    return renderOpacity(data.opacity);
+            case 'Transitions': return renderTransitions(data.transitions);
+            default:           return '';
+        }
+    }
+
+    private generateMultiStory(data: ThemeData): string {
         const enabledSections = this.getEnabledSections();
+        const stories = enabledSections.map(section => {
+            const exportName = sanitizeExportName(section);
+            return `
+    export const ${exportName} = {
+        render: () => (
+            <Wrapper>
+                <Container>
+                    ${this.renderSection(section, data)}
+                </Container>
+            </Wrapper>
+        )
+    };`;
+        });
 
         return `
     ${this.generateCommonCode()}
-    ${
-        enabledSections.includes('Colors')
-            ? `
-    export const Colors = {
-        render: () => (
-            <Wrapper>
-                <Container>
-                    ${renderColors(colors)}
-                </Container>
-            </Wrapper>
-        )
-    };
-    `
-            : ''
-    }
-    ${
-        enabledSections.includes('Typography')
-            ? `
-    export const Typography = {
-        render: () => (
-            <Wrapper>
-                <Container>
-                    ${renderTypography(typography)}
-                </Container>
-            </Wrapper>
-        )
-    };
-    `
-            : ''
-    }
+    ${stories.join('\n')}
     `;
     }
 
-    private generateSingleStory(
-        colors: Color[],
-        typography: Typography,
-        singleExportName: string
-    ): string {
+    private generateSingleStory(data: ThemeData, singleExportName: string): string {
         const enabledSections = this.getEnabledSections();
         const elements: string[] = [];
         enabledSections.forEach((section, idx) => {
-            if (section === 'Colors') {
-                elements.push(renderColors(colors));
-            }
-            if (section === 'Typography') {
-                elements.push(renderTypography(typography));
-            }
+            elements.push(this.renderSection(section, data));
             if (idx < enabledSections.length - 1) {
                 elements.push('<HorizontalRule />');
             }

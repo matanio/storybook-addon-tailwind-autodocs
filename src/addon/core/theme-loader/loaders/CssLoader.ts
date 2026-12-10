@@ -48,7 +48,6 @@ export class CssLoader extends ThemeLoader {
 
         const mapped = this.mapThemeVariablesToTailwind(parsedTheme.variables);
 
-        // If global overriden, ignore all defaults; just use mapped values
         if (parsedTheme.isDefaultOverridden()) {
             return Promise.resolve({
                 theme: {
@@ -56,6 +55,13 @@ export class CssLoader extends ThemeLoader {
                     fontFamily: mapped.fontFamily,
                     fontWeight: mapped.fontWeight,
                     fontSize: mapped.fontSize,
+                    spacing: mapped.spacing,
+                    screens: mapped.screens,
+                    boxShadow: mapped.boxShadow,
+                    borderRadius: mapped.borderRadius,
+                    opacity: mapped.opacity,
+                    transitionDuration: mapped.transitionDuration,
+                    transitionTimingFunction: mapped.transitionTimingFunction,
                 },
             });
         } else {
@@ -82,6 +88,43 @@ export class CssLoader extends ThemeLoader {
                               defaultTheme.fontSize || {},
                               mapped.fontSize
                           ),
+                    spacing: parsedTheme.isDefaultOverridden('spacing')
+                        ? mapped.spacing
+                        : deepMerge(defaultTheme.spacing || {}, mapped.spacing),
+                    screens: parsedTheme.isDefaultOverridden('breakpoint')
+                        ? mapped.screens
+                        : deepMerge(defaultTheme.screens || {}, mapped.screens),
+                    boxShadow: parsedTheme.isDefaultOverridden('shadow')
+                        ? mapped.boxShadow
+                        : deepMerge(
+                              defaultTheme.boxShadow || {},
+                              mapped.boxShadow
+                          ),
+                    borderRadius: parsedTheme.isDefaultOverridden('radius')
+                        ? mapped.borderRadius
+                        : deepMerge(
+                              defaultTheme.borderRadius || {},
+                              mapped.borderRadius
+                          ),
+                    opacity: parsedTheme.isDefaultOverridden('opacity')
+                        ? mapped.opacity
+                        : deepMerge(defaultTheme.opacity || {}, mapped.opacity),
+                    transitionDuration: parsedTheme.isDefaultOverridden(
+                        'duration'
+                    )
+                        ? mapped.transitionDuration
+                        : deepMerge(
+                              defaultTheme.transitionDuration || {},
+                              mapped.transitionDuration
+                          ),
+                    transitionTimingFunction: parsedTheme.isDefaultOverridden(
+                        'ease'
+                    )
+                        ? mapped.transitionTimingFunction
+                        : deepMerge(
+                              defaultTheme.transitionTimingFunction || {},
+                              mapped.transitionTimingFunction
+                          ),
                 },
             });
         }
@@ -95,7 +138,17 @@ export class CssLoader extends ThemeLoader {
             fontFamily: this.filterResetKeys(variables['font'] || {}),
             fontWeight: this.filterResetKeys(variables['font-weight'] || {}),
             fontSize: this.filterResetKeys(variables['text'] || {}),
-            // Add more mappings as needed
+            spacing: this.filterResetKeys(variables['spacing'] || {}),
+            screens: this.filterResetKeys(variables['breakpoint'] || {}),
+            boxShadow: this.filterResetKeys(variables['shadow'] || {}),
+            borderRadius: this.filterResetKeys(variables['radius'] || {}),
+            opacity: this.filterResetKeys(variables['opacity'] || {}),
+            transitionDuration: this.filterResetKeys(
+                variables['duration'] || {}
+            ),
+            transitionTimingFunction: this.filterResetKeys(
+                variables['ease'] || {}
+            ),
         };
     }
 
@@ -125,5 +178,4 @@ export class CssLoader extends ThemeLoader {
         }
         return grouped;
     }
-
 }

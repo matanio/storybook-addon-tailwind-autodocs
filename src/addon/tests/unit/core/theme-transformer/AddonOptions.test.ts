@@ -106,6 +106,12 @@ describe('AddonOptions', () => {
             expect(options.sections).toEqual([
                 { name: 'Colors', path: 'Tailwind Theme/Colors' },
                 { name: 'Typography', path: 'Tailwind Theme/Typography' },
+                { name: 'Spacing', path: 'Tailwind Theme/Spacing' },
+                { name: 'Screens', path: 'Tailwind Theme/Screens' },
+                { name: 'Shadows', path: 'Tailwind Theme/Shadows' },
+                { name: 'Border Radius', path: 'Tailwind Theme/Border Radius' },
+                { name: 'Opacity', path: 'Tailwind Theme/Opacity' },
+                { name: 'Transitions', path: 'Tailwind Theme/Transitions' },
             ]);
         });
 
