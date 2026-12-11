@@ -103,7 +103,7 @@ function render() {
         if (r.error) lines.push(`Error: ${code(r.error)}`, '');
         for (const page of r.pages) {
             lines.push(
-                `- ${page.passed ? '✅' : '❌'} ${escape(page.title)} / ${escape(page.name)}`
+                `- ${page.passed ? '✅' : '❌'} ${escapeMarkdown(page.title)} / ${escapeMarkdown(page.name)}`
             );
             for (const error of page.errors.slice(0, 5)) {
                 lines.push(`  - ${code(error.slice(0, 300))}`);
@@ -122,7 +122,7 @@ function code(text) {
     return `\`${String(text).replace(/`/g, "'").replace(/\s+/g, ' ')}\``;
 }
 
-function escape(text) {
+function escapeMarkdown(text) {
     return String(text).replace(/[<>|*_[\]`]/g, char => `\\${char}`);
 }
 
