@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+@theme {
+    --color-lagoon: oklch(0.72 0.11 221.19);
+    --color-coral: oklch(0.74 0.17 40.24);
+    --color-brand-100: #e0f2fe;
+    --color-brand-500: #0ea5e9;
+    --color-brand-900: #0c4a6e;
+
+    --font-display: 'Inter', sans-serif;
+    --font-weight-bolder: 750;
+    --text-xxs: 0.625rem;
+}
