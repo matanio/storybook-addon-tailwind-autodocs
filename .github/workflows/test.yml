@@ -8,6 +8,9 @@ on:
       - main
       - next
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -27,3 +30,104 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # build the addon once and pack it exactly as npm would publish it
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts
+
+      - name: Build
+        run: npm run build
+
+      - name: Pack
+        run: |
+          mkdir -p packed
+          npm pack --ignore-scripts --pack-destination packed
+          mv packed/*.tgz packed/addon.tgz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: addon-tarball
+          path: packed/addon.tgz
+          retention-days: 7
+
+  # install the packed addon into a fresh project like a user would
+  consumer:
+    name: consumer (storybook ${{ matrix.storybook }}, tailwind v${{ matrix.tailwind }})
+    needs: pack
+    runs-on: ubuntu-latest
+    # storybook 10 isn't supported yet, so it reports without failing the run
+    continue-on-error: ${{ matrix.storybook == '10' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        storybook: ['9', '10']
+        tailwind: ['3', '4']
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: addon-tarball
+          path: packed
+
+      - name: Install browser system dependencies
+        run: npx -y playwright@1 install-deps chromium
+
+      - name: Run consumer test
+        run: >-
+          node e2e/consumer/run.mjs
+          --tarball packed/addon.tgz
+          --storybook ${{ matrix.storybook }}
+          --tailwind ${{ matrix.tailwind }}
+          --out consumer-results
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: consumer-sb${{ matrix.storybook }}-tw${{ matrix.tailwind }}
+          path: consumer-results
+          retention-days: 14
+
+  # one pass/fail grid in the job summary, and as a single comment on PRs
+  consumer-report:
+    needs: consumer
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: consumer-sb*
+          path: consumer-results
+
+      - name: Report results
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node e2e/consumer/report.mjs consumer-results
