@@ -28,7 +28,7 @@ import {
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, extname, join, normalize, resolve } from 'node:path';
+import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
@@ -37,6 +37,11 @@ const ADDON_TAG = 'tailwind-autodocs';
 const ADDON_LOG_ERROR = `[${ADDON_NAME}] Error`;
 const TEMPLATE_DIR = join(dirname(fileURLToPath(import.meta.url)), 'template');
 const RENDER_TIMEOUT = 30_000;
+// custom values from the fixture's theme that each page must show
+const EXPECTED_TEXT = {
+    Colors: ['lagoon', 'coral', 'brand'],
+    Typography: ['display'],
+};
 
 const { values: args } = parseArgs({
     options: {
@@ -110,28 +115,59 @@ process.exit(result.passed ? 0 : 1);
 function setUpProject() {
     cpSync(TEMPLATE_DIR, workDir, { recursive: true });
 
-    // the addon picks the loader from the stories list, so v3 points at the
-    // config file and v4 at the CSS file, exactly as the README says
-    const themeFile =
-        twMajor === '3' ? '../tailwind.config.js' : '../src/index.css';
-    if (twMajor === '3') rmSync(join(workDir, 'src/index.css'));
-    else rmSync(join(workDir, 'tailwind.config.js'));
+    // set up Tailwind the way each version's docs say, then register the
+    // addon exactly as our README does: v3 lists the config file in stories,
+    // v4 lists the CSS file (which the preview also imports for styling)
+    const v3 = twMajor === '3';
+    const themeFile = v3 ? '../tailwind.config.js' : '../src/index.css';
+    const stylesheet = v3 ? '../src/tailwind.css' : '../src/index.css';
+    if (v3) {
+        rmSync(join(workDir, 'src/index.css'));
+        writeFileSync(
+            join(workDir, 'postcss.config.js'),
+            `export default {
+    plugins: {
+        tailwindcss: {},
+        autoprefixer: {},
+    },
+};
+`
+        );
+    } else {
+        rmSync(join(workDir, 'tailwind.config.js'));
+        rmSync(join(workDir, 'src/tailwind.css'));
+    }
 
     mkdirSync(join(workDir, '.storybook'), { recursive: true });
     writeFileSync(
         join(workDir, '.storybook/main.ts'),
         `import type { StorybookConfig } from '@storybook/react-vite';
-
+${v3 ? '' : "import tailwindcss from '@tailwindcss/vite';\n"}
 const config: StorybookConfig = {
     stories: ['../src/**/*.stories.@(ts|tsx)', '${themeFile}'],
     addons: ['@storybook/addon-docs', '${ADDON_NAME}'],
     framework: {
         name: '@storybook/react-vite',
         options: {},
-    },
+    },${
+        v3
+            ? ''
+            : `
+    viteFinal: config => {
+        config.plugins = [...(config.plugins ?? []), tailwindcss()];
+        return config;
+    },`
+    }
 };
 
 export default config;
+`
+    );
+    writeFileSync(
+        join(workDir, '.storybook/preview.ts'),
+        `import '${stylesheet}';
+
+export default {};
 `
     );
 
@@ -154,6 +190,7 @@ export default config;
         `@storybook/react-vite@^${sbMajor}`,
         `@storybook/addon-docs@^${sbMajor}`,
         `tailwindcss@^${twMajor}`,
+        ...(v3 ? ['postcss@^8', 'autoprefixer@^10'] : ['@tailwindcss/vite@^4']),
         'react@^19',
         'react-dom@^19',
         'vite@^6',
@@ -167,16 +204,25 @@ export default config;
         '--no-fund',
         ...packages,
     ]);
-    run('npx', ['playwright', 'install', 'chromium']);
+    // CI runners need the browser's system libraries too; locally they
+    // usually exist already and would need sudo
+    run('npx', [
+        'playwright',
+        'install',
+        ...(process.env.CI ? ['--with-deps'] : []),
+        'chromium',
+    ]);
 
     const require = createRequire(join(workDir, 'package.json'));
     for (const name of [
         ADDON_NAME,
         'storybook',
         '@storybook/react-vite',
+        '@storybook/addon-docs',
         'tailwindcss',
         'vite',
         'react',
+        'playwright',
     ]) {
         try {
             result.installed[name] = require(`${name}/package.json`).version;
@@ -244,48 +290,40 @@ async function visitPages() {
                 name: entry.name,
                 errors: [],
                 screenshot: `screenshots/${entry.id}.png`,
+                ui: `screenshots/${entry.id}--ui.png`,
                 passed: false,
             };
             result.pages.push(current);
 
+            // 1. the Storybook UI, as a user browses to the page
+            await page.goto(`${origin}/?path=/story/${entry.id}`);
+            const preview = await page
+                .waitForSelector('#storybook-preview-iframe', {
+                    timeout: RENDER_TIMEOUT,
+                })
+                .then(handle => handle.contentFrame())
+                .catch(() => null);
+            if (preview) {
+                await checkRendered(preview, entry, current.errors);
+            } else {
+                current.errors.push('Storybook UI did not load the preview');
+            }
+            await page.waitForTimeout(1000);
+            await page.screenshot({ path: join(outDir, current.ui) });
+
+            // 2. the page on its own, for a full-length screenshot
             await page.goto(
                 `${origin}/iframe.html?id=${entry.id}&viewMode=story`
             );
-            const rendered = await page
-                .waitForFunction(
-                    () =>
-                        document.body.classList.contains('sb-show-main') ||
-                        document.body.classList.contains(
-                            'sb-show-errordisplay'
-                        ),
-                    null,
-                    { timeout: RENDER_TIMEOUT }
-                )
-                .then(() => true)
-                .catch(() => false);
-
-            if (!rendered) {
-                current.errors.push(
-                    `story did not render within ${RENDER_TIMEOUT / 1000}s`
-                );
-            } else if (
-                await page.evaluate(() =>
-                    document.body.classList.contains('sb-show-errordisplay')
-                )
-            ) {
-                const message = await page
-                    .locator('#error-message')
-                    .innerText()
-                    .catch(() => 'unknown error');
-                current.errors.push(`Storybook error display: ${message}`);
-            }
-
-            // give fonts and late effects a moment so they show in the video
+            await checkRendered(page.mainFrame(), entry, current.errors);
+            // let late errors land on this page, not the next one
             await page.waitForTimeout(1000);
             await page.screenshot({
                 path: join(outDir, current.screenshot),
                 fullPage: true,
             });
+
+            current.errors = [...new Set(current.errors)];
             current.passed = current.errors.length === 0;
         }
     } finally {
@@ -297,6 +335,61 @@ async function visitPages() {
 
     const [video] = existsSync(videoDir) ? readdirSync(videoDir) : [];
     if (video) renameSync(join(videoDir, video), join(outDir, 'video.webm'));
+}
+
+async function checkRendered(frame, entry, errors) {
+    const rendered = await frame
+        .waitForFunction(
+            () =>
+                document.body.classList.contains('sb-show-main') ||
+                document.body.classList.contains('sb-show-errordisplay'),
+            null,
+            { timeout: RENDER_TIMEOUT }
+        )
+        .then(() => true)
+        .catch(() => false);
+    if (!rendered) {
+        errors.push(`page did not render within ${RENDER_TIMEOUT / 1000}s`);
+        return;
+    }
+
+    if (
+        await frame.evaluate(() =>
+            document.body.classList.contains('sb-show-errordisplay')
+        )
+    ) {
+        const message = await frame
+            .locator('#error-message')
+            .innerText()
+            .catch(() => 'unknown error');
+        errors.push(`Storybook error display: ${message}`);
+        return;
+    }
+
+    // the page must show the fixture's own theme, not an empty or default one
+    const expected = EXPECTED_TEXT[entry.name] ?? [];
+    const found = await frame
+        .waitForFunction(
+            words => {
+                const text =
+                    document.querySelector('#storybook-root')?.innerText ?? '';
+                return (
+                    text.trim().length > 0 &&
+                    words.every(word => text.includes(word))
+                );
+            },
+            expected,
+            { timeout: RENDER_TIMEOUT }
+        )
+        .then(() => true)
+        .catch(() => false);
+    if (!found) {
+        errors.push(
+            expected.length
+                ? `page is missing the fixture's theme values: ${expected.join(', ')}`
+                : 'page rendered no content'
+        );
+    }
 }
 
 function serve(root) {
@@ -311,9 +404,15 @@ function serve(root) {
         '.woff2': 'font/woff2',
     };
     const server = createServer((req, res) => {
-        const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+        let path;
+        try {
+            path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+        } catch {
+            res.writeHead(400).end();
+            return;
+        }
         let file = normalize(join(root, path));
-        if (!file.startsWith(root)) {
+        if (file !== root && !file.startsWith(root + sep)) {
             res.writeHead(403).end();
             return;
         }
@@ -327,7 +426,9 @@ function serve(root) {
         res.writeHead(200, {
             'Content-Type': types[extname(file)] ?? 'application/octet-stream',
         });
-        createReadStream(file).pipe(res);
+        createReadStream(file)
+            .on('error', () => res.end())
+            .pipe(res);
     });
     return new Promise(resolvePromise => {
         server.listen(0, '127.0.0.1', () => {

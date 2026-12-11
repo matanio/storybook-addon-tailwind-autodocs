@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# a newer push replaces an older run, so stale results never overwrite new ones
+concurrency:
+  group: test-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -65,7 +70,8 @@ jobs:
     name: consumer (storybook ${{ matrix.storybook }}, tailwind v${{ matrix.tailwind }})
     needs: pack
     runs-on: ubuntu-latest
-    # storybook 10 isn't supported yet, so it reports without failing the run
+    # storybook 10 isn't supported yet (see the upgrade issue), so it reports
+    # without failing the run; keep NON_BLOCKING_STORYBOOK below in sync
     continue-on-error: ${{ matrix.storybook == '10' }}
     strategy:
       fail-fast: false
@@ -84,9 +90,6 @@ jobs:
         with:
           name: addon-tarball
           path: packed
-
-      - name: Install browser system dependencies
-        run: npx -y playwright@1 install-deps chromium
 
       - name: Run consumer test
         run: >-
@@ -130,4 +133,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          MATRIX_STORYBOOK: '9,10'
+          MATRIX_TAILWIND: '3,4'
+          NON_BLOCKING_STORYBOOK: '10'
         run: node e2e/consumer/report.mjs consumer-results

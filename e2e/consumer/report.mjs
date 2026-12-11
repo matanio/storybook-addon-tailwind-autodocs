@@ -7,12 +7,14 @@
  * Usage: node e2e/consumer/report.mjs <results-dir>
  *
  * Env: GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_SERVER_URL,
- *      GITHUB_API_URL, GITHUB_STEP_SUMMARY, PR_NUMBER (optional), HEAD_SHA (optional)
+ *      GITHUB_API_URL, GITHUB_STEP_SUMMARY, PR_NUMBER (optional), HEAD_SHA (optional),
+ *      MATRIX_STORYBOOK, MATRIX_TAILWIND, NON_BLOCKING_STORYBOOK (comma lists)
  */
 import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const MARKER = '<!-- consumer-test-results -->';
+const BOT_LOGIN = 'github-actions[bot]';
 
 const resultsDir = process.argv[2];
 const {
@@ -24,7 +26,14 @@ const {
     GITHUB_STEP_SUMMARY: stepSummary,
     PR_NUMBER: prNumber,
     HEAD_SHA: headSha,
+    MATRIX_STORYBOOK: matrixStorybook = '9,10',
+    MATRIX_TAILWIND: matrixTailwind = '3,4',
+    NON_BLOCKING_STORYBOOK: nonBlocking = '10',
 } = process.env;
+
+const storybooks = matrixStorybook.split(',');
+const tailwinds = matrixTailwind.split(',');
+const nonBlockingStorybooks = nonBlocking.split(',');
 
 const results = existsSync(resultsDir)
     ? readdirSync(resultsDir)
@@ -57,14 +66,6 @@ function render() {
         '',
     ];
 
-    if (results.length === 0) {
-        lines.push('No results were uploaded. Check the workflow run.');
-        return lines.join('\n');
-    }
-
-    const storybooks = [...new Set(results.map(r => r.storybook))];
-    const tailwinds = [...new Set(results.map(r => r.tailwind))];
-
     lines.push(
         `| | ${tailwinds.map(tw => `Tailwind v${tw}`).join(' | ')} |`,
         `| --- | ${tailwinds.map(() => '---').join(' | ')} |`
@@ -74,12 +75,16 @@ function render() {
             const r = results.find(
                 x => x.storybook === sb && x.tailwind === tw
             );
-            if (!r) return '–';
+            // a job that died before writing its result still shows up
+            if (!r) return '❌ no result';
             const artifact = artifacts.get(`consumer-sb${sb}-tw${tw}`);
             const status = r.passed ? '✅ pass' : '❌ fail';
             return artifact ? `[${status}](${artifact})` : status;
         });
-        lines.push(`| **Storybook ${sb}** | ${cells.join(' | ')} |`);
+        const label = nonBlockingStorybooks.includes(sb)
+            ? `**Storybook ${sb}** (not required yet)`
+            : `**Storybook ${sb}**`;
+        lines.push(`| ${label} | ${cells.join(' | ')} |`);
     }
     lines.push('');
 
@@ -95,22 +100,30 @@ function render() {
             `Build: ${r.build}`,
             ''
         );
-        if (r.error) lines.push(`Error: \`${r.error}\``, '');
+        if (r.error) lines.push(`Error: ${code(r.error)}`, '');
         for (const page of r.pages) {
             lines.push(
-                `- ${page.passed ? '✅' : '❌'} ${page.title} / ${page.name}`
+                `- ${page.passed ? '✅' : '❌'} ${escape(page.title)} / ${escape(page.name)}`
             );
             for (const error of page.errors.slice(0, 5)) {
-                lines.push(`  - \`${error.replace(/`/g, "'").slice(0, 300)}\``);
+                lines.push(`  - ${code(error.slice(0, 300))}`);
             }
         }
         lines.push('', '</details>', '');
     }
 
     lines.push(
-        'Screenshots of every docs page and a video of the run are in each combination’s artifact (linked in the grid).'
+        'Each result in the grid links to its artifact: a screenshot of every docs page (in the Storybook UI and full length), a video of the run (`video.webm`) and the build log.'
     );
     return lines.join('\n');
+}
+
+function code(text) {
+    return `\`${String(text).replace(/`/g, "'").replace(/\s+/g, ' ')}\``;
+}
+
+function escape(text) {
+    return String(text).replace(/[<>|*_[\]`]/g, char => `\\${char}`);
 }
 
 async function listArtifacts() {
@@ -134,13 +147,18 @@ async function listArtifacts() {
 
 async function upsertComment(text) {
     try {
-        const comments = await api(
-            `/repos/${repo}/issues/${prNumber}/comments?per_page=100`
-        );
-        const existing = comments.find(
-            comment =>
-                comment.user?.type === 'Bot' && comment.body?.includes(MARKER)
-        );
+        let existing = null;
+        for (let page = 1; page <= 10 && !existing; page++) {
+            const comments = await api(
+                `/repos/${repo}/issues/${prNumber}/comments?per_page=100&page=${page}`
+            );
+            existing = comments.find(
+                comment =>
+                    comment.user?.login === BOT_LOGIN &&
+                    comment.body?.includes(MARKER)
+            );
+            if (comments.length < 100) break;
+        }
         if (existing) {
             await api(`/repos/${repo}/issues/comments/${existing.id}`, {
                 method: 'PATCH',
