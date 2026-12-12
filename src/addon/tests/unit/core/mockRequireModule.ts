@@ -4,6 +4,7 @@ const Module = require('module').Module;
 
 // kept on Module so every copy of this helper shares the same stubs
 const MISSING = Symbol.for('mockRequireModule.missing');
+const THROWS = Symbol.for('mockRequireModule.throws');
 Module._mock_stubs ??= new Map<string, any>();
 const stubs: Map<string, any> = Module._mock_stubs;
 
@@ -20,20 +21,16 @@ export function mockRequireModule(mockedUri: string, stub: any) {
                 error.code = 'MODULE_NOT_FOUND';
                 throw error;
             }
-            if (stub instanceof ThrowOnRequire) throw stub.error;
+            if (stub?.[THROWS]) throw stub.error;
             return stub;
         }
         return Module._load_original(uri, parent);
     };
 }
 
-class ThrowOnRequire {
-    constructor(public error: unknown) {}
-}
-
 // make require() throw the given error, e.g. a package that fails to load
 export function mockThrowingRequireModule(mockedUri: string, error: unknown) {
-    mockRequireModule(mockedUri, new ThrowOnRequire(error));
+    mockRequireModule(mockedUri, { [THROWS]: true, error });
 }
 
 // make require() fail as if the package (or path) isn't installed

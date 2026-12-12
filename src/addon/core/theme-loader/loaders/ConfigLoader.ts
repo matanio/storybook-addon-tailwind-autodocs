@@ -56,9 +56,13 @@ export class ConfigLoader extends ThemeLoader {
         try {
             return require('tailwindcss/loadConfig');
         } catch (error: any) {
+            // only the first line, the require stack can mention loadConfig
+            // when one of its own imports is the missing module
             const isMissing =
                 error?.code === 'MODULE_NOT_FOUND' &&
-                String(error.message).includes('tailwindcss/loadConfig');
+                String(error.message).startsWith(
+                    "Cannot find module 'tailwindcss/loadConfig'"
+                );
             if (isMissing) return null;
             throw error;
         }
