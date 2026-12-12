@@ -28,7 +28,7 @@ const {
     HEAD_SHA: headSha,
     MATRIX_STORYBOOK: matrixStorybook = '9,10',
     MATRIX_TAILWIND: matrixTailwind = '3,4',
-    NON_BLOCKING_STORYBOOK: nonBlocking = '10',
+    NON_BLOCKING_STORYBOOK: nonBlocking = '',
 } = process.env;
 
 const storybooks = matrixStorybook.split(',');
