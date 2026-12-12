@@ -36,23 +36,31 @@ export class ConfigLoader extends ThemeLoader {
         };
     }
 
-    // load the config the same way tailwind does, so esm and ts configs work
-    // without storybook's serverRequire (it needs esbuild-register, which
-    // storybook 10 no longer ships)
+    // load the config the same way tailwind does, so esm configs work without
+    // storybook's serverRequire (it needs esbuild-register, which storybook 10
+    // no longer ships)
     private async loadConfigFile(filePath: string): Promise<unknown> {
         const absolutePath = isAbsolute(filePath)
             ? filePath
             : resolve(process.cwd(), filePath);
 
-        let loadConfig: ((path: string) => unknown) | undefined;
-        try {
-            loadConfig = require('tailwindcss/loadConfig');
-        } catch {
-            // tailwind < 3.3 has no loadConfig
-        }
+        const loadConfig = this.requireTailwindLoadConfig();
         if (loadConfig) return loadConfig(absolutePath);
 
-        const { serverRequire } = await import('storybook/internal/common');
-        return serverRequire(absolutePath);
+        // tailwind < 3.3 has no loadConfig, and only supports commonjs configs
+        const config = require(absolutePath);
+        return config?.default ?? config;
+    }
+
+    private requireTailwindLoadConfig(): ((path: string) => unknown) | null {
+        try {
+            return require('tailwindcss/loadConfig');
+        } catch (error: any) {
+            const isMissing =
+                error?.code === 'MODULE_NOT_FOUND' &&
+                String(error.message).includes('tailwindcss/loadConfig');
+            if (isMissing) return null;
+            throw error;
+        }
     }
 }

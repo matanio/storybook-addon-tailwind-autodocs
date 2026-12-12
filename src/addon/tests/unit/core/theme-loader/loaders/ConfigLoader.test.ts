@@ -4,16 +4,11 @@ import { ConfigLoader } from '../../../../../core/theme-loader/loaders';
 import {
     mockMissingRequireModule,
     mockRequireModule,
+    mockThrowingRequireModule,
     restoreRequireModule,
 } from '../../mockRequireModule';
-import { serverRequire } from 'storybook/internal/common';
 import { VIRTUAL_FILE_PREFIX } from '../../../../../constants';
 
-vi.mock('storybook/internal/common', () => ({
-    serverRequire: vi.fn(),
-}));
-
-const mockServerRequire = vi.mocked(serverRequire);
 const mockLoadConfig = vi.fn();
 
 describe('ConfigLoader', () => {
@@ -110,7 +105,6 @@ describe('ConfigLoader', () => {
             expect(result.theme.fontWeight).toEqual({
                 normal: '400',
             });
-            expect(mockServerRequire).not.toHaveBeenCalled();
         });
 
         it('loads the config with tailwind loadConfig from the project root', async () => {
@@ -127,7 +121,6 @@ describe('ConfigLoader', () => {
                 resolve(process.cwd(), 'tailwind.config.js')
             );
             expect(resolveConfig).toHaveBeenCalledWith(fakeConfig);
-            expect(mockServerRequire).not.toHaveBeenCalled();
         });
 
         it('keeps absolute config paths as they are', async () => {
@@ -144,20 +137,31 @@ describe('ConfigLoader', () => {
             expect(mockLoadConfig).toHaveBeenCalledWith(absolutePath);
         });
 
-        it('falls back to serverRequire when tailwind has no loadConfig', async () => {
+        it('falls back to require when tailwind has no loadConfig', async () => {
+            const configPath = resolve(process.cwd(), 'tailwind.config.js');
             const fakeConfig = { theme: { extend: {} } };
             const resolveConfig = vi.fn(() => ({ theme: {} }));
-            mockServerRequire.mockResolvedValue(fakeConfig);
             mockMissingRequireModule('tailwindcss/loadConfig');
+            mockRequireModule(configPath, fakeConfig);
             mockRequireModule('tailwindcss/resolveConfig', resolveConfig);
 
             const loader = new ConfigLoader();
             await loader.getTailwindTheme('tailwind.config.js');
 
-            expect(mockServerRequire).toHaveBeenCalledWith(
-                resolve(process.cwd(), 'tailwind.config.js')
-            );
             expect(resolveConfig).toHaveBeenCalledWith(fakeConfig);
+        });
+
+        it('rethrows loadConfig errors other than it being missing', async () => {
+            const broken = new Error('tailwind is broken');
+            mockRequireModule('tailwindcss/resolveConfig', () => ({
+                theme: {},
+            }));
+            mockThrowingRequireModule('tailwindcss/loadConfig', broken);
+
+            const loader = new ConfigLoader();
+            await expect(
+                loader.getTailwindTheme('tailwind.config.js')
+            ).rejects.toBe(broken);
         });
     });
     describe('resolveId', () => {
