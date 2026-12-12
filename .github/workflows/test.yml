@@ -132,6 +132,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           MATRIX_STORYBOOK: '9,10'
           MATRIX_TAILWIND: '3,4'
-          # storybook majors that report without being required (comma list)
+          # storybook majors labelled "not required yet" in the grid (comma
+          # list); also add continue-on-error on the consumer job for them
           NON_BLOCKING_STORYBOOK: ''
         run: node e2e/consumer/report.mjs consumer-results
