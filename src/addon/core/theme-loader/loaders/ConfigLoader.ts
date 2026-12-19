@@ -1,7 +1,7 @@
+import { isAbsolute, resolve } from 'node:path';
 import { ThemeLoader } from './ThemeLoader';
 import { TAILWIND_CONFIG_REGEX, VIRTUAL_FILE_PREFIX } from '../../../constants';
 import { ResolvedConfig } from '../../../types';
-import { serverRequire } from 'storybook/internal/common';
 
 export class ConfigLoader extends ThemeLoader {
     public matchingRegex: RegExp = TAILWIND_CONFIG_REGEX;
@@ -23,7 +23,7 @@ export class ConfigLoader extends ThemeLoader {
 
     public async getTailwindTheme(filePath: string): Promise<ResolvedConfig> {
         const resolveConfig = require('tailwindcss/resolveConfig');
-        const config = await serverRequire(filePath);
+        const config = await this.loadConfigFile(filePath);
         const resolvedConfig = resolveConfig(config);
 
         return {
@@ -43,5 +43,37 @@ export class ConfigLoader extends ThemeLoader {
                     resolvedConfig.theme.transitionTimingFunction || {},
             },
         };
+    }
+
+    // load the config the same way tailwind does, so esm configs work without
+    // storybook's serverRequire (it needs esbuild-register, which storybook 10
+    // no longer ships)
+    private async loadConfigFile(filePath: string): Promise<unknown> {
+        const absolutePath = isAbsolute(filePath)
+            ? filePath
+            : resolve(process.cwd(), filePath);
+
+        const loadConfig = this.requireTailwindLoadConfig();
+        if (loadConfig) return loadConfig(absolutePath);
+
+        // tailwind < 3.3 has no loadConfig, and only supports commonjs configs
+        const config = require(absolutePath);
+        return config?.default ?? config;
+    }
+
+    private requireTailwindLoadConfig(): ((path: string) => unknown) | null {
+        try {
+            return require('tailwindcss/loadConfig');
+        } catch (error: any) {
+            // only the first line, the require stack can mention loadConfig
+            // when one of its own imports is the missing module
+            const isMissing =
+                error?.code === 'MODULE_NOT_FOUND' &&
+                String(error.message).startsWith(
+                    "Cannot find module 'tailwindcss/loadConfig'"
+                );
+            if (isMissing) return null;
+            throw error;
+        }
     }
 }
