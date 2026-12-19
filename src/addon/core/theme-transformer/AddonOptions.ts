@@ -13,7 +13,7 @@ export class AddonOptions {
 
     constructor(
         defaultPath: string = 'Tailwind Theme/',
-        sections: TailwindSectionInput[] = VALID_SECTIONS,
+        sections: TailwindSectionInput[] = [...VALID_SECTIONS],
         forceSingleDoc?: CustomSectionInput
     ) {
         this.validateDefaultPath(defaultPath);
@@ -67,7 +67,7 @@ export class AddonOptions {
         );
     }
 
-    private normalizeSection(section: TailwindSectionInput): NormalizedSection {
+    private normalizeSection(section: CustomSectionInput): NormalizedSection {
         const name = typeof section === 'string' ? section : section.name;
         let path =
             typeof section === 'string'

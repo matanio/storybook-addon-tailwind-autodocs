@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AddonOptions } from '../../../../core/theme-transformer';
+import { TailwindSectionInput } from '../../../../types';
 
 describe('AddonOptions', () => {
     describe('validation', () => {
@@ -26,34 +27,39 @@ describe('AddonOptions', () => {
         });
 
         it('throws for invalid section string', () => {
-            expect(() => new AddonOptions('Base/', ['InvalidSection'])).toThrow(
+            expect(
+                () => new AddonOptions('Base/', ['InvalidSection' as any])
+            ).toThrow(
                 'Invalid section: must be a valid tailwind section string or name and optional path'
             );
         });
 
         it('throws for invalid section object name', () => {
-            const invalidSection = { name: 'InvalidSection', path: 'Path' };
+            const invalidSection = {
+                name: 'InvalidSection',
+                path: 'Path',
+            } as any;
             expect(() => new AddonOptions('Base/', [invalidSection])).toThrow(
                 'Invalid section: must be a valid tailwind section string or name and optional path'
             );
         });
 
         it('throws for empty section.path', () => {
-            const invalidSection = { name: 'Colors', path: '' };
+            const invalidSection = { name: 'Colors', path: '' } as any;
             expect(() => new AddonOptions('Base/', [invalidSection])).toThrow(
                 'Invalid section: must be a valid tailwind section string or name and optional path'
             );
         });
 
         it('throws for whitespace-only section.path', () => {
-            const invalidSection = { name: 'Colors', path: '   ' };
+            const invalidSection = { name: 'Colors', path: '   ' } as any;
             expect(() => new AddonOptions('Base/', [invalidSection])).toThrow(
                 'Invalid section: must be a valid tailwind section string or name and optional path'
             );
         });
 
         it('throws for non-string section.path', () => {
-            const invalidSection = { name: 'Colors', path: 123 as any };
+            const invalidSection = { name: 'Colors', path: 123 as any } as any;
             expect(() => new AddonOptions('Base/', [invalidSection])).toThrow(
                 'Invalid section: must be a valid tailwind section string or name and optional path'
             );
@@ -123,13 +129,19 @@ describe('AddonOptions', () => {
         });
 
         it('uses provided path in section object', () => {
-            const sectionObj = { name: 'Typography', path: 'Some Path' };
+            const sectionObj: TailwindSectionInput = {
+                name: 'Typography',
+                path: 'Some Path',
+            };
             const options = new AddonOptions('Base/', [sectionObj]);
             expect(options.sections).toEqual([sectionObj]);
         });
 
         it('concatenates defaultPath and name if path ends with slash', () => {
-            const sectionObj = { name: 'Colors', path: 'Base/' };
+            const sectionObj: TailwindSectionInput = {
+                name: 'Colors',
+                path: 'Base/',
+            };
             const options = new AddonOptions('Base/', [sectionObj]);
             expect(options.sections).toEqual([
                 { name: 'Colors', path: 'Base/Colors' },
@@ -137,7 +149,10 @@ describe('AddonOptions', () => {
         });
 
         it('does not concatenate if path does not end with slash', () => {
-            const sectionObj = { name: 'Colors', path: 'Base/Custom' };
+            const sectionObj: TailwindSectionInput = {
+                name: 'Colors',
+                path: 'Base/Custom',
+            };
             const options = new AddonOptions('Base/', [sectionObj]);
             expect(options.sections).toEqual([
                 { name: 'Colors', path: 'Base/Custom' },
@@ -172,7 +187,10 @@ describe('AddonOptions', () => {
         });
 
         it("replaces section.path '/' with the section name", () => {
-            const sectionObj = { name: 'Colors', path: '/' };
+            const sectionObj: TailwindSectionInput = {
+                name: 'Colors',
+                path: '/',
+            };
             const options = new AddonOptions('Base/', [sectionObj]);
             expect(options.sections).toEqual([
                 { name: 'Colors', path: 'Colors' },
