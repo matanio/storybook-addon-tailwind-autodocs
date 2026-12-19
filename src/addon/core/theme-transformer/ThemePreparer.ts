@@ -3,7 +3,10 @@ import { ThemeEntries, Typography, Transitions } from '../../types';
 import { UnitConverter } from '../../util';
 
 export class ThemePreparer {
-    private static readonly sizeRegex = /^[+-]?[\d.]+[a-z%]+$/i;
+    // absolute units the converter handles; % and viewport units (vw, dvh…)
+    // depend on context, so they're shown as they are
+    private static readonly sizeRegex =
+        /^[+-]?[\d.]+(px|rem|em|pt|pc|in|cm|mm)$/i;
 
     constructor(private unitConverter: UnitConverter = new UnitConverter()) {}
 

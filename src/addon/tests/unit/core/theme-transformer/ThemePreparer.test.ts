@@ -339,6 +339,23 @@ describe('ThemePreparer', () => {
                 ]);
             });
 
+            it('keeps relative units as they are instead of guessing px', () => {
+                expect(
+                    realPreparer.prepareSpacingForCsf({
+                        screen: '100vw',
+                        half: '50%',
+                        4: '1rem',
+                    })
+                ).toEqual([
+                    ['4', '16px'],
+                    ['screen', '100vw'],
+                    ['half', '50%'],
+                ]);
+                expect(
+                    realPreparer.prepareBorderRadiusForCsf({ circle: '50%' })
+                ).toEqual([['circle', '50%']]);
+            });
+
             it('skips values that are not strings', () => {
                 expect(
                     realPreparer.prepareSpacingForCsf({ 1: '0.25rem', bad: 4 })

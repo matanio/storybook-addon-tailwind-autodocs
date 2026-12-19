@@ -16,7 +16,9 @@ export function renderOpacity(opacity: ThemeEntries): string {
                 ? `
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', marginTop: '20px' }}>
             {${JSON.stringify(entries)}.map(([name, value]) => {
-                const opacityValue = parseFloat(value) > 1 ? parseFloat(value) / 100 : parseFloat(value);
+                const num = parseFloat(value);
+                // values like var(--x) can't be previewed, so show them fully opaque
+                const opacityValue = !Number.isFinite(num) ? 1 : String(value).trim().endsWith('%') || num > 1 ? num / 100 : num;
                 return (
                     <div key={name} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '10px' }}>
                         <div style={{ position: 'relative', width: '64px', height: '64px', borderRadius: '8px', overflow: 'hidden' }}>
