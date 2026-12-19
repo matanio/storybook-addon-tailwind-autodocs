@@ -15,12 +15,9 @@ _*This uses the [`index.css`](https://github.com/matanio/storybook-addon-tailwin
 - Automatically generates documentation from your Tailwind configuration
 - Supports both Tailwind v3 (`tailwind.config.js|ts`) and v4 (CSS `@theme` directive)
 - Works with Hot Module Reloading (HMR); changes to your config are reflected immediately
-- Displays theme colors and typography using Storybook's doc blocks
+- Displays theme colors, typography, spacing, screens (breakpoints), shadows, border radius, opacity and transitions
+- Marks the values you added on top of Tailwind's defaults as custom
 - Customizable sections and output format
-
-_...and more features that are hopefully coming soon:_
-
-- _Adding autodocs for tailwind spacing and screen break points_
 
 ## Requirements
 - Storybook
@@ -68,7 +65,7 @@ You can customise the addon behaviour by passing in optional parameters:
 
 | Option           | Type                                                                                | Default                    | Description                                                                                                                                                                                           |
 |------------------|-------------------------------------------------------------------------------------|----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `sections`       | `('Colors'\|'Typography')[]` or `{ name: 'Colors'\|'Typography', path?: string }[]` | `['Colors', 'Typography']` | Which theme sections to enable. Only `'Colors'` and `'Typography'` are valid section names. `name` is the story identifier and label. `path` is the sidebar location (uses `defaultPath` if omitted). |
+| `sections`       | `string[]` or `{ name: string, path?: string }[]` | all sections | Which theme sections to enable, in order. Valid section names are `'Colors'`, `'Typography'`, `'Spacing'`, `'Screens'`, `'Shadows'`, `'Border Radius'`, `'Opacity'` and `'Transitions'`. `name` is the story identifier and label. `path` is the sidebar location (uses `defaultPath` if omitted). |
 | `defaultPath`    | `string`                                                                            | `'Tailwind Theme/'`        | The default sidebar path prefix.                                                                                                                                                                      |                                                                                                                      |
 | `forceSingleDoc` | `undefined` or `string` or `{ name: string, path?: string }`                        | `undefined`                | If defined, combines all sections into one story. Can be a string (uses `defaultPath`) or object with custom `name` and optional `path`. Unlike `sections`, `name` can be any custom string.          |
 
@@ -158,5 +155,5 @@ const config: StorybookConfig = {
     ],
 };
 ```
-This will result in a single story called `'My Theme'` containing both Colors and Typography sections under the category created by `defaultPath` (`'Tailwind Theme'`). A `path` can be defined
+This will result in a single story called `'My Theme'` containing all the enabled sections under the category created by `defaultPath` (`'Tailwind Theme'`). A `path` can be defined
 to place it elsewhere, similar to the `sections`.
