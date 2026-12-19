@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 import { mockRequireModule, restoreRequireModule } from '../mockRequireModule';
 import { ThemePreparer } from '../../../../core/theme-transformer';
+import { UnitConverter } from '../../../../util';
 
 const MOCK_TAILWIND_COLORS = {
     red: {
@@ -293,6 +294,156 @@ describe('ThemePreparer', () => {
             expect(result.type).toEqual({
                 fancy: 'Caveat',
                 sans: 'Arial, sans-serif',
+            });
+        });
+    });
+
+    describe('new sections', () => {
+        // these use the real converter, so unit handling is covered too
+        let realPreparer: ThemePreparer;
+
+        beforeEach(() => {
+            realPreparer = new ThemePreparer(new UnitConverter());
+        });
+
+        describe('prepareSpacingForCsf', () => {
+            it('converts sizes to px and sorts them, whatever the key', () => {
+                expect(
+                    realPreparer.prepareSpacingForCsf({
+                        0: '0px',
+                        1: '0.25rem',
+                        8: '2rem',
+                        px: '1px',
+                        '0.5': '0.125rem',
+                        zero: '0',
+                    })
+                ).toEqual([
+                    ['0', '0px'],
+                    ['zero', '0'],
+                    ['px', '1px'],
+                    ['0.5', '2px'],
+                    ['1', '4px'],
+                    ['8', '32px'],
+                ]);
+            });
+
+            it('keeps values that are not plain sizes, after the rest', () => {
+                expect(
+                    realPreparer.prepareSpacingForCsf({
+                        dynamic: 'calc(100% - 2rem)',
+                        2: '0.5rem',
+                    })
+                ).toEqual([
+                    ['2', '8px'],
+                    ['dynamic', 'calc(100% - 2rem)'],
+                ]);
+            });
+
+            it('skips values that are not strings', () => {
+                expect(
+                    realPreparer.prepareSpacingForCsf({ 1: '0.25rem', bad: 4 })
+                ).toEqual([['1', '4px']]);
+            });
+        });
+
+        describe('prepareScreensForCsf', () => {
+            it('sorts breakpoints in px even with mixed units', () => {
+                expect(
+                    realPreparer.prepareScreensForCsf({
+                        '3xl': '1920px',
+                        sm: '40rem',
+                        xs: '480px',
+                    })
+                ).toEqual([
+                    ['xs', '480px'],
+                    ['sm', '40rem'],
+                    ['3xl', '1920px'],
+                ]);
+            });
+
+            it('uses min for object breakpoints and skips the rest', () => {
+                expect(
+                    realPreparer.prepareScreensForCsf({
+                        md: { min: '768px' },
+                        print: { raw: 'print' },
+                    })
+                ).toEqual([['md', '768px']]);
+            });
+        });
+
+        describe('prepareShadowsForCsf', () => {
+            it('keeps string shadows as they are', () => {
+                expect(
+                    realPreparer.prepareShadowsForCsf({
+                        sm: '0 1px 2px 0 rgb(0 0 0 / 0.05)',
+                        none: 'none',
+                        bad: ['0 1px 2px'],
+                    })
+                ).toEqual([
+                    ['sm', '0 1px 2px 0 rgb(0 0 0 / 0.05)'],
+                    ['none', 'none'],
+                ]);
+            });
+        });
+
+        describe('prepareBorderRadiusForCsf', () => {
+            it('converts sizes to px and keeps their order', () => {
+                expect(
+                    realPreparer.prepareBorderRadiusForCsf({
+                        none: '0px',
+                        lg: '0.5rem',
+                        full: '9999px',
+                        DEFAULT: '0.25rem',
+                    })
+                ).toEqual([
+                    ['none', '0px'],
+                    ['lg', '8px'],
+                    ['full', '9999px'],
+                    ['DEFAULT', '4px'],
+                ]);
+            });
+        });
+
+        describe('prepareOpacityForCsf', () => {
+            it('sorts decimals and percentages together', () => {
+                expect(
+                    realPreparer.prepareOpacityForCsf({
+                        85: '85%',
+                        faint: 0.15,
+                        50: '0.5',
+                    })
+                ).toEqual([
+                    ['faint', '0.15'],
+                    ['50', '0.5'],
+                    ['85', '85%'],
+                ]);
+            });
+        });
+
+        describe('prepareTransitionsForCsf', () => {
+            it('sorts durations in ms, including ones in seconds', () => {
+                const result = realPreparer.prepareTransitionsForCsf(
+                    { slow: '1s', 150: '150ms', 0: '0s', DEFAULT: '150ms' },
+                    { linear: 'linear', bad: 3 }
+                );
+                expect(result.duration).toEqual([
+                    ['0', '0s'],
+                    ['150', '150ms'],
+                    ['DEFAULT', '150ms'],
+                    ['slow', '1s'],
+                ]);
+                expect(result.timing).toEqual([['linear', 'linear']]);
+            });
+
+            it('keeps durations without a unit after the rest', () => {
+                const result = realPreparer.prepareTransitionsForCsf(
+                    { fast: 'var(--fast)', 75: '75ms' },
+                    {}
+                );
+                expect(result.duration).toEqual([
+                    ['75', '75ms'],
+                    ['fast', 'var(--fast)'],
+                ]);
             });
         });
     });

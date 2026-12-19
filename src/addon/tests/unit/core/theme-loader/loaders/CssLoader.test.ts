@@ -125,6 +125,80 @@ describe('CssLoader', () => {
             });
         });
 
+        it('maps the new section namespaces and merges them with the defaults', async () => {
+            mockRequireModule('tailwindcss/defaultTheme', {
+                colors: {},
+                fontSize: {},
+                fontFamily: {},
+                fontWeight: {},
+                spacing: { 1: '0.25rem' },
+                screens: { sm: '640px' },
+                boxShadow: { sm: '0 1px 2px 0 rgb(0 0 0 / 0.05)' },
+                borderRadius: { sm: '0.125rem' },
+                opacity: { 50: '0.5' },
+                transitionDuration: { 150: '150ms' },
+                transitionTimingFunction: { linear: 'linear' },
+            });
+            const mockParser = makeMockParser({
+                spacing: { gutter: '2.5rem' },
+                breakpoint: { tablet: '50rem' },
+                shadow: { glow: '0 0 12px #0ff' },
+                radius: { pill: '9999px' },
+                opacity: { faint: '0.15' },
+                duration: { snappy: '120ms' },
+                ease: { bounce: 'cubic-bezier(0.34, 1.56, 0.64, 1)' },
+            });
+            const loader = new CssLoader(mockParser as any);
+            const result = await loader.getTailwindTheme('fake/path/theme.css');
+            expect(result.theme.spacing).toStrictEqual({
+                1: '0.25rem',
+                gutter: '2.5rem',
+            });
+            expect(result.theme.screens).toStrictEqual({
+                sm: '640px',
+                tablet: '50rem',
+            });
+            expect(result.theme.boxShadow).toStrictEqual({
+                sm: '0 1px 2px 0 rgb(0 0 0 / 0.05)',
+                glow: '0 0 12px #0ff',
+            });
+            expect(result.theme.borderRadius).toStrictEqual({
+                sm: '0.125rem',
+                pill: '9999px',
+            });
+            expect(result.theme.opacity).toStrictEqual({
+                50: '0.5',
+                faint: '0.15',
+            });
+            expect(result.theme.transitionDuration).toStrictEqual({
+                150: '150ms',
+                snappy: '120ms',
+            });
+            expect(result.theme.transitionTimingFunction).toStrictEqual({
+                linear: 'linear',
+                bounce: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+            });
+        });
+
+        it('drops the defaults of a new section namespace after its reset', async () => {
+            mockRequireModule('tailwindcss/defaultTheme', {
+                colors: {},
+                fontSize: {},
+                fontFamily: {},
+                fontWeight: {},
+                spacing: { 1: '0.25rem' },
+                boxShadow: { sm: '0 1px 2px 0 rgb(0 0 0 / 0.05)' },
+            });
+            const mockParser = makeMockParser({
+                spacing: { '*': 'initial', gutter: '2.5rem' },
+                shadow: { '*': 'initial' },
+            });
+            const loader = new CssLoader(mockParser as any);
+            const result = await loader.getTailwindTheme('fake/path/theme.css');
+            expect(result.theme.spacing).toStrictEqual({ gutter: '2.5rem' });
+            expect(result.theme.boxShadow).toStrictEqual({});
+        });
+
         it('overrides defaultTheme values with CSS variables', async () => {
             const mockParser = makeMockParser({
                 color: { black: '#111' },

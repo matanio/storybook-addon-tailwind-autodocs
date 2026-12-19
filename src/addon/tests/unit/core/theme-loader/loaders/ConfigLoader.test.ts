@@ -107,6 +107,49 @@ describe('ConfigLoader', () => {
             });
         });
 
+        it('passes the new section values through from the resolved config', async () => {
+            const theme = {
+                colors: {},
+                fontSize: {},
+                fontFamily: {},
+                fontWeight: {},
+                spacing: { gutter: '2.5rem' },
+                screens: { tablet: '800px' },
+                boxShadow: { glow: '0 0 12px #0ff' },
+                borderRadius: { pill: '9999px' },
+                opacity: { faint: '0.15' },
+                transitionDuration: { snappy: '120ms' },
+                transitionTimingFunction: { bounce: 'ease-in' },
+            };
+            mockLoadConfig.mockReturnValue({});
+            mockRequireModule('tailwindcss/loadConfig', mockLoadConfig);
+            mockRequireModule('tailwindcss/resolveConfig', () => ({ theme }));
+
+            const loader = new ConfigLoader();
+            const result = await loader.getTailwindTheme('tailwind.config.js');
+
+            expect(result.theme).toEqual(theme);
+        });
+
+        it('uses empty values for sections the resolved config leaves out', async () => {
+            mockLoadConfig.mockReturnValue({});
+            mockRequireModule('tailwindcss/loadConfig', mockLoadConfig);
+            mockRequireModule('tailwindcss/resolveConfig', () => ({
+                theme: {},
+            }));
+
+            const loader = new ConfigLoader();
+            const result = await loader.getTailwindTheme('tailwind.config.js');
+
+            expect(result.theme.spacing).toEqual({});
+            expect(result.theme.screens).toEqual({});
+            expect(result.theme.boxShadow).toEqual({});
+            expect(result.theme.borderRadius).toEqual({});
+            expect(result.theme.opacity).toEqual({});
+            expect(result.theme.transitionDuration).toEqual({});
+            expect(result.theme.transitionTimingFunction).toEqual({});
+        });
+
         it('loads the config with tailwind loadConfig from the project root', async () => {
             const fakeConfig = { theme: { extend: {} } };
             const resolveConfig = vi.fn(() => ({ theme: {} }));

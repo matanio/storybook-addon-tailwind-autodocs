@@ -8,12 +8,12 @@ vi.mock('../../../../core/theme-transformer/AddonOptions');
 const emptyData = (): ThemeData => ({
     colors: [],
     typography: { type: {}, weight: {}, size: {} },
-    spacing: {},
-    screens: {},
-    shadows: {},
-    borderRadius: {},
-    opacity: {},
-    transitions: { duration: {}, timing: {} },
+    spacing: [],
+    screens: [],
+    shadows: [],
+    borderRadius: [],
+    opacity: [],
+    transitions: { duration: [], timing: [] },
 });
 
 describe('CsfGenerator', () => {
@@ -160,5 +160,51 @@ describe('CsfGenerator', () => {
         expect(result).toContain('FontHeaderSection');
         expect(result).not.toContain('<ColorItem');
         expect(result).not.toContain('<Title>Colors</Title>');
+    });
+
+    it('generates a story for each new section', () => {
+        mockAddonOptions.sections = [
+            { name: 'Spacing', path: 'Theme/Spacing' },
+            { name: 'Screens', path: 'Theme/Screens' },
+            { name: 'Shadows', path: 'Theme/Shadows' },
+            { name: 'Border Radius', path: 'Theme/Border Radius' },
+            { name: 'Opacity', path: 'Theme/Opacity' },
+            { name: 'Transitions', path: 'Theme/Transitions' },
+        ];
+        const generator = new CsfGenerator(mockAddonOptions);
+        const result = generator.generate(emptyData());
+        expect(result).toContain('export const Spacing');
+        expect(result).toContain('export const Screens');
+        expect(result).toContain('export const Shadows');
+        expect(result).toContain('export const BorderRadius');
+        expect(result).toContain('export const Opacity');
+        expect(result).toContain('export const Transitions');
+        expect(result).not.toContain('export const Colors');
+        expect(result).toContain('<Title>Border Radius</Title>');
+        expect(result).toContain('No spacing values detected.');
+    });
+
+    it('renders the new sections in order in a single story', () => {
+        mockAddonOptions.sections = [
+            { name: 'Shadows', path: 'Theme/Shadows' },
+            { name: 'Spacing', path: 'Theme/Spacing' },
+        ];
+        mockAddonOptions.forceSingleDoc = {
+            name: 'All Theme',
+            path: 'Theme/All Theme',
+        };
+        const generator = new CsfGenerator(mockAddonOptions);
+        const result = generator.generate({
+            ...emptyData(),
+            spacing: [['gutter', '40px']],
+            shadows: [['glow', '0 0 12px #0ff']],
+        });
+        expect(result).toContain('export const AllTheme');
+        expect(result).toContain('gutter');
+        expect(result).toContain('0 0 12px #0ff');
+        expect(result.indexOf('<Title>Shadows</Title>')).toBeLessThan(
+            result.indexOf('<Title>Spacing</Title>')
+        );
+        expect((result.match(/<HorizontalRule \/>/g) || []).length).toBe(1);
     });
 });
