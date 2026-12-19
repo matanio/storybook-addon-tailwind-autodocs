@@ -10,4 +10,12 @@
     --font-display: 'Inter', sans-serif;
     --font-weight-bolder: 750;
     --text-xxs: 0.625rem;
+
+    --spacing-gutter: 2.5rem;
+    --breakpoint-tablet: 50rem;
+    --shadow-glow: 0 0 12px 2px rgb(43 179 201 / 0.5);
+    --radius-pill: 9999px;
+    --opacity-faint: 0.15;
+    --duration-snappy: 120ms;
+    --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
 }

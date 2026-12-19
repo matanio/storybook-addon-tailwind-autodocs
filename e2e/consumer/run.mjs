@@ -41,6 +41,12 @@ const RENDER_TIMEOUT = 30_000;
 const EXPECTED_TEXT = {
     Colors: ['lagoon', 'coral', 'brand'],
     Typography: ['display'],
+    Spacing: ['gutter'],
+    Screens: ['tablet'],
+    Shadows: ['glow'],
+    'Border Radius': ['pill'],
+    Opacity: ['faint'],
+    Transitions: ['snappy', 'bounce'],
 };
 
 const { values: args } = parseArgs({
