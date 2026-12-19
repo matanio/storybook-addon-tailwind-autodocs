@@ -23,7 +23,9 @@ export class ThemeTransformer {
             spacing: this.preparer.prepareSpacingForCsf(t.spacing),
             screens: this.preparer.prepareScreensForCsf(t.screens),
             shadows: this.preparer.prepareShadowsForCsf(t.boxShadow),
-            borderRadius: this.preparer.prepareBorderRadiusForCsf(t.borderRadius),
+            borderRadius: this.preparer.prepareBorderRadiusForCsf(
+                t.borderRadius
+            ),
             opacity: this.preparer.prepareOpacityForCsf(t.opacity),
             transitions: this.preparer.prepareTransitionsForCsf(
                 t.transitionDuration,

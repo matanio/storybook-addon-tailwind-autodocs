@@ -1,5 +1,8 @@
-export function renderScreens(screens: Record<string, string>): string {
-    const entries = Object.entries(screens);
+import { ThemeEntries } from '../../../types';
+import { UnitConverter } from '../../../util';
+
+export function renderScreens(screens: ThemeEntries): string {
+    const entries = screens;
     const hasScreens = entries.length > 0;
 
     if (!hasScreens) {
@@ -13,11 +16,14 @@ export function renderScreens(screens: Record<string, string>): string {
 
     const defaultTheme = require('tailwindcss/defaultTheme');
     const defaultKeys = new Set(Object.keys(defaultTheme.screens || {}));
-    const maxPx = Math.max(...entries.map(([, v]) => parseFloat(v) || 0));
+    // breakpoints can mix units, so bar widths are compared in px
+    const unitConverter = new UnitConverter();
+    const toPx = (value: string) => parseFloat(unitConverter.toPx(value)) || 0;
+    const maxPx = Math.max(...entries.map(([, v]) => toPx(v)));
     const enriched = entries.map(([name, value]) => ({
         name,
         value,
-        pct: maxPx > 0 ? Math.round((parseFloat(value) / maxPx) * 100) : 0,
+        pct: maxPx > 0 ? Math.round((toPx(value) / maxPx) * 100) : 0,
         isCustom: !defaultKeys.has(name),
     }));
 

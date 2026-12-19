@@ -159,15 +159,24 @@ export class CsfGenerator {
 
     private renderSection(section: string, data: ThemeData): string {
         switch (section) {
-            case 'Colors':     return renderColors(data.colors);
-            case 'Typography': return renderTypography(data.typography);
-            case 'Spacing':    return renderSpacing(data.spacing);
-            case 'Screens':    return renderScreens(data.screens);
-            case 'Shadows':    return renderShadows(data.shadows);
-            case 'Border Radius': return renderBorderRadius(data.borderRadius);
-            case 'Opacity':    return renderOpacity(data.opacity);
-            case 'Transitions': return renderTransitions(data.transitions);
-            default:           return '';
+            case 'Colors':
+                return renderColors(data.colors);
+            case 'Typography':
+                return renderTypography(data.typography);
+            case 'Spacing':
+                return renderSpacing(data.spacing);
+            case 'Screens':
+                return renderScreens(data.screens);
+            case 'Shadows':
+                return renderShadows(data.shadows);
+            case 'Border Radius':
+                return renderBorderRadius(data.borderRadius);
+            case 'Opacity':
+                return renderOpacity(data.opacity);
+            case 'Transitions':
+                return renderTransitions(data.transitions);
+            default:
+                return '';
         }
     }
 
@@ -193,7 +202,10 @@ export class CsfGenerator {
     `;
     }
 
-    private generateSingleStory(data: ThemeData, singleExportName: string): string {
+    private generateSingleStory(
+        data: ThemeData,
+        singleExportName: string
+    ): string {
         const enabledSections = this.getEnabledSections();
         const elements: string[] = [];
         enabledSections.forEach((section, idx) => {
@@ -215,5 +227,4 @@ export class CsfGenerator {
         };
         `;
     }
-
 }

@@ -1,9 +1,13 @@
-export function renderBorderRadius(borderRadius: Record<string, string>): string {
-    const entries = Object.entries(borderRadius);
+import { ThemeEntries } from '../../../types';
+
+export function renderBorderRadius(borderRadius: ThemeEntries): string {
+    const entries = borderRadius;
     const hasBorderRadius = entries.length > 0;
     const defaultTheme = require('tailwindcss/defaultTheme');
     const defaultKeys = new Set(Object.keys(defaultTheme.borderRadius || {}));
-    const customKeys = entries.filter(([k]) => !defaultKeys.has(k)).map(([k]) => k);
+    const customKeys = entries
+        .filter(([k]) => !defaultKeys.has(k))
+        .map(([k]) => k);
 
     return `
         <Title>Border Radius</Title>

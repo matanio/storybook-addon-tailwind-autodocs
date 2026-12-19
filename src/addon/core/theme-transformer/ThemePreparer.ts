@@ -1,8 +1,10 @@
 import { Color } from './Color';
-import { Typography, Transitions } from '../../types';
+import { ThemeEntries, Typography, Transitions } from '../../types';
 import { UnitConverter } from '../../util';
 
 export class ThemePreparer {
+    private static readonly sizeRegex = /^[+-]?[\d.]+[a-z%]+$/i;
+
     constructor(private unitConverter: UnitConverter = new UnitConverter()) {}
 
     public prepareColorsForCsf(colors: Record<string, any>): Color[] {
@@ -68,107 +70,121 @@ export class ThemePreparer {
         );
     }
 
-    public prepareSpacingForCsf(
-        spacing: Record<string, any>
-    ): Record<string, string> {
-        const result: Record<string, string> = {};
+    public prepareSpacingForCsf(spacing: Record<string, any>): ThemeEntries {
+        const result: ThemeEntries = [];
         for (const key in spacing) {
             const val = spacing[key];
             if (typeof val === 'string') {
-                result[key] = this.unitConverter.toPx(val);
+                result.push([key, this.toPxIfSize(val)]);
             }
         }
-        return Object.fromEntries(
-            Object.entries(result).sort(
-                ([, a], [, b]) => parseFloat(a) - parseFloat(b)
-            )
-        );
+        return this.sortByPx(result);
     }
 
-    public prepareScreensForCsf(
-        screens: Record<string, any>
-    ): Record<string, string> {
-        const result: Record<string, string> = {};
+    public prepareScreensForCsf(screens: Record<string, any>): ThemeEntries {
+        const result: ThemeEntries = [];
         for (const key in screens) {
             const val = screens[key];
             if (typeof val === 'string') {
-                result[key] = val;
+                result.push([key, val]);
             } else if (val && typeof val === 'object' && val.min) {
-                result[key] = val.min;
+                result.push([key, val.min]);
             }
         }
-        return Object.fromEntries(
-            Object.entries(result).sort(
-                ([, a], [, b]) => parseFloat(a) - parseFloat(b)
-            )
-        );
+        // breakpoints can mix units (e.g. 40rem and 1920px), so compare in px
+        return this.sortByPx(result);
     }
 
-    public prepareShadowsForCsf(
-        boxShadow: Record<string, any>
-    ): Record<string, string> {
-        const result: Record<string, string> = {};
+    public prepareShadowsForCsf(boxShadow: Record<string, any>): ThemeEntries {
+        const result: ThemeEntries = [];
         for (const key in boxShadow) {
             const val = boxShadow[key];
-            if (typeof val === 'string') result[key] = val;
+            if (typeof val === 'string') result.push([key, val]);
         }
         return result;
     }
 
     public prepareBorderRadiusForCsf(
         borderRadius: Record<string, any>
-    ): Record<string, string> {
-        const result: Record<string, string> = {};
+    ): ThemeEntries {
+        const result: ThemeEntries = [];
         for (const key in borderRadius) {
             const val = borderRadius[key];
             if (typeof val === 'string') {
-                result[key] = this.unitConverter.toPx(val);
+                result.push([key, this.toPxIfSize(val)]);
             }
         }
         return result;
     }
 
-    public prepareOpacityForCsf(
-        opacity: Record<string, any>
-    ): Record<string, string> {
-        const result: Record<string, string> = {};
+    public prepareOpacityForCsf(opacity: Record<string, any>): ThemeEntries {
+        const result: ThemeEntries = [];
         for (const key in opacity) {
             const val = opacity[key];
             if (typeof val === 'string' || typeof val === 'number') {
-                result[key] = String(val);
+                result.push([key, String(val)]);
             }
         }
-        return Object.fromEntries(
-            Object.entries(result).sort(
-                ([, a], [, b]) => parseFloat(a) - parseFloat(b)
-            )
-        );
+        return this.sortBy(result, value => {
+            const num = parseFloat(value);
+            return value.trim().endsWith('%') ? num / 100 : num;
+        });
     }
 
     public prepareTransitionsForCsf(
         duration: Record<string, any>,
         timing: Record<string, any>
     ): Transitions {
-        const durationResult: Record<string, string> = {};
+        const durationResult: ThemeEntries = [];
         for (const key in duration) {
             const val = duration[key];
             if (typeof val === 'string' || typeof val === 'number') {
-                durationResult[key] = String(val);
+                durationResult.push([key, String(val)]);
             }
         }
-        const timingResult: Record<string, string> = {};
+        const timingResult: ThemeEntries = [];
         for (const key in timing) {
             const val = timing[key];
-            if (typeof val === 'string') timingResult[key] = val;
+            if (typeof val === 'string') timingResult.push([key, val]);
         }
         return {
-            duration: Object.fromEntries(
-                Object.entries(durationResult).sort(
-                    ([, a], [, b]) => parseFloat(a) - parseFloat(b)
-                )
-            ),
+            // durations can be in s or ms, so compare in ms
+            duration: this.sortBy(durationResult, value => {
+                const match = /^([\d.]+)(ms|s)$/.exec(value.trim());
+                if (!match) return NaN;
+                const num = parseFloat(match[1]);
+                return match[2] === 's' ? num * 1000 : num;
+            }),
             timing: timingResult,
         };
+    }
+
+    // only convert plain sizes; keep things like calc() or var() as they are
+    private toPxIfSize(value: string): string {
+        return ThemePreparer.sizeRegex.test(value.trim())
+            ? this.unitConverter.toPx(value)
+            : value;
+    }
+
+    private sortByPx(values: ThemeEntries): ThemeEntries {
+        return this.sortBy(values, value => {
+            const trimmed = value.trim();
+            if (trimmed === '0') return 0;
+            return ThemePreparer.sizeRegex.test(trimmed)
+                ? parseFloat(this.unitConverter.toPx(trimmed))
+                : NaN;
+        });
+    }
+
+    // values that can't be compared keep their order, after the rest
+    private sortBy(
+        values: ThemeEntries,
+        toNumber: (value: string) => number
+    ): ThemeEntries {
+        const comparable = values.filter(([, v]) => !isNaN(toNumber(v)));
+        const rest = values.filter(([, v]) => isNaN(toNumber(v)));
+        comparable.sort(([, a], [, b]) => toNumber(a) - toNumber(b));
+        return [...comparable, ...rest];
     }
 
     private extractFontSizes(

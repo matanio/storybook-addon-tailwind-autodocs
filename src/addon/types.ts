@@ -51,19 +51,23 @@ export interface Typography {
     size: Record<string, string>;
 }
 
+// [name, value] pairs, so the sorted order survives (objects put
+// integer-like keys such as '4' before keys like 'px' or '0.5')
+export type ThemeEntries = [string, string][];
+
 export interface Transitions {
-    duration: Record<string, string>;
-    timing: Record<string, string>;
+    duration: ThemeEntries;
+    timing: ThemeEntries;
 }
 
 export interface ThemeData {
     colors: import('./core/theme-transformer/Color').Color[];
     typography: Typography;
-    spacing: Record<string, string>;
-    screens: Record<string, string>;
-    shadows: Record<string, string>;
-    borderRadius: Record<string, string>;
-    opacity: Record<string, string>;
+    spacing: ThemeEntries;
+    screens: ThemeEntries;
+    shadows: ThemeEntries;
+    borderRadius: ThemeEntries;
+    opacity: ThemeEntries;
     transitions: Transitions;
 }
 

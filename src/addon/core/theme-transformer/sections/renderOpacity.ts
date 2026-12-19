@@ -1,9 +1,13 @@
-export function renderOpacity(opacity: Record<string, string>): string {
-    const entries = Object.entries(opacity);
+import { ThemeEntries } from '../../../types';
+
+export function renderOpacity(opacity: ThemeEntries): string {
+    const entries = opacity;
     const hasOpacity = entries.length > 0;
     const defaultTheme = require('tailwindcss/defaultTheme');
     const defaultKeys = new Set(Object.keys(defaultTheme.opacity || {}));
-    const customKeys = entries.filter(([k]) => !defaultKeys.has(k)).map(([k]) => k);
+    const customKeys = entries
+        .filter(([k]) => !defaultKeys.has(k))
+        .map(([k]) => k);
 
     return `
         <Title>Opacity</Title>

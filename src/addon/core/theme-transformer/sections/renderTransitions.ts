@@ -1,14 +1,23 @@
 import { Transitions } from '../../../types';
 
 export function renderTransitions(transitions: Transitions): string {
-    const durationEntries = Object.entries(transitions.duration);
-    const timingEntries = Object.entries(transitions.timing);
+    const durationEntries = transitions.duration;
+    const timingEntries = transitions.timing;
     const defaultTheme = require('tailwindcss/defaultTheme');
-    const defaultDurationKeys = new Set(Object.keys(defaultTheme.transitionDuration || {}));
-    const defaultTimingKeys = new Set(Object.keys(defaultTheme.transitionTimingFunction || {}));
-    const customDurationKeys = durationEntries.filter(([k]) => !defaultDurationKeys.has(k)).map(([k]) => k);
-    const customTimingKeys = timingEntries.filter(([k]) => !defaultTimingKeys.has(k)).map(([k]) => k);
-    const hasTransitions = durationEntries.length > 0 || timingEntries.length > 0;
+    const defaultDurationKeys = new Set(
+        Object.keys(defaultTheme.transitionDuration || {})
+    );
+    const defaultTimingKeys = new Set(
+        Object.keys(defaultTheme.transitionTimingFunction || {})
+    );
+    const customDurationKeys = durationEntries
+        .filter(([k]) => !defaultDurationKeys.has(k))
+        .map(([k]) => k);
+    const customTimingKeys = timingEntries
+        .filter(([k]) => !defaultTimingKeys.has(k))
+        .map(([k]) => k);
+    const hasTransitions =
+        durationEntries.length > 0 || timingEntries.length > 0;
 
     return `
         <Title>Transitions</Title>

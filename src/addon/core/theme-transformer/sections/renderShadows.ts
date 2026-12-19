@@ -1,9 +1,13 @@
-export function renderShadows(shadows: Record<string, string>): string {
-    const entries = Object.entries(shadows);
+import { ThemeEntries } from '../../../types';
+
+export function renderShadows(shadows: ThemeEntries): string {
+    const entries = shadows;
     const hasShadows = entries.length > 0;
     const defaultTheme = require('tailwindcss/defaultTheme');
     const defaultKeys = new Set(Object.keys(defaultTheme.boxShadow || {}));
-    const customKeys = entries.filter(([k]) => !defaultKeys.has(k)).map(([k]) => k);
+    const customKeys = entries
+        .filter(([k]) => !defaultKeys.has(k))
+        .map(([k]) => k);
 
     return `
         <Title>Shadows</Title>

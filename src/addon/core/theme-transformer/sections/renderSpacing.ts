@@ -1,5 +1,7 @@
-export function renderSpacing(spacing: Record<string, string>): string {
-    const entries = Object.entries(spacing);
+import { ThemeEntries } from '../../../types';
+
+export function renderSpacing(spacing: ThemeEntries): string {
+    const entries = spacing;
     const hasSpacing = entries.length > 0;
     const defaultTheme = require('tailwindcss/defaultTheme');
     const defaultKeys = new Set(Object.keys(defaultTheme.spacing || {}));
@@ -7,7 +9,10 @@ export function renderSpacing(spacing: Record<string, string>): string {
     const enriched = entries.map(([name, value]) => ({
         name,
         value,
-        pct: Math.max(1, Math.round((parseFloat(value) / maxPxVal) * 100)),
+        pct: Math.max(
+            1,
+            Math.round(((parseFloat(value) || 0) / maxPxVal) * 100)
+        ),
         isCustom: !defaultKeys.has(name),
     }));
 
