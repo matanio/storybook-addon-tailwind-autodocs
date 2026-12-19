@@ -180,6 +180,19 @@ describe('CssLoader', () => {
             });
         });
 
+        it('reads durations from both --duration-* and --transition-duration-*', async () => {
+            const mockParser = makeMockParser({
+                duration: { snappy: '120ms' },
+                'transition-duration': { slow: '700ms' },
+            });
+            const loader = new CssLoader(mockParser as any);
+            const result = await loader.getTailwindTheme('fake/path/theme.css');
+            expect(result.theme.transitionDuration).toStrictEqual({
+                snappy: '120ms',
+                slow: '700ms',
+            });
+        });
+
         it('drops the defaults of a new section namespace after its reset', async () => {
             mockRequireModule('tailwindcss/defaultTheme', {
                 colors: {},

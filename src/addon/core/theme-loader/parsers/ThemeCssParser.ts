@@ -22,6 +22,7 @@ export class ThemeCssParser {
         'border-width',
         'border-color',
         'box-shadow',
+        'transition-duration',
     ];
 
     /** Regex to match @theme blocks */

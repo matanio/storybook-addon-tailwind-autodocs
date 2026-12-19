@@ -109,14 +109,14 @@ export class CssLoader extends ThemeLoader {
                     opacity: parsedTheme.isDefaultOverridden('opacity')
                         ? mapped.opacity
                         : deepMerge(defaultTheme.opacity || {}, mapped.opacity),
-                    transitionDuration: parsedTheme.isDefaultOverridden(
-                        'duration'
-                    )
-                        ? mapped.transitionDuration
-                        : deepMerge(
-                              defaultTheme.transitionDuration || {},
-                              mapped.transitionDuration
-                          ),
+                    transitionDuration:
+                        parsedTheme.isDefaultOverridden('duration') ||
+                        parsedTheme.isDefaultOverridden('transition-duration')
+                            ? mapped.transitionDuration
+                            : deepMerge(
+                                  defaultTheme.transitionDuration || {},
+                                  mapped.transitionDuration
+                              ),
                     transitionTimingFunction: parsedTheme.isDefaultOverridden(
                         'ease'
                     )
@@ -143,9 +143,11 @@ export class CssLoader extends ThemeLoader {
             boxShadow: this.filterResetKeys(variables['shadow'] || {}),
             borderRadius: this.filterResetKeys(variables['radius'] || {}),
             opacity: this.filterResetKeys(variables['opacity'] || {}),
-            transitionDuration: this.filterResetKeys(
-                variables['duration'] || {}
-            ),
+            // accept both --duration-* and --transition-duration-*
+            transitionDuration: this.filterResetKeys({
+                ...(variables['duration'] || {}),
+                ...(variables['transition-duration'] || {}),
+            }),
             transitionTimingFunction: this.filterResetKeys(
                 variables['ease'] || {}
             ),

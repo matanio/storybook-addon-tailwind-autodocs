@@ -18,6 +18,30 @@ describe('ThemeCssParser', () => {
         expect(parsedTheme.variables).toStrictEqual(expected);
     });
 
+    it('parses the new section namespaces', () => {
+        const css = `
+            @theme {
+                --spacing-gutter: 2.5rem;
+                --breakpoint-tablet: 50rem;
+                --shadow-glow: 0 0 12px #0ff;
+                --radius-pill: 9999px;
+                --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+                --duration-snappy: 120ms;
+                --transition-duration-slow: 700ms;
+            }
+        `;
+        const parsedTheme = ThemeCssParser.parseTheme(css);
+        expect(parsedTheme.variables).toStrictEqual({
+            spacing: { gutter: '2.5rem' },
+            breakpoint: { tablet: '50rem' },
+            shadow: { glow: '0 0 12px #0ff' },
+            radius: { pill: '9999px' },
+            ease: { 'in-out': 'cubic-bezier(0.4, 0, 0.2, 1)' },
+            duration: { snappy: '120ms' },
+            'transition-duration': { slow: '700ms' },
+        });
+    });
+
     it('parses multiple @theme blocks and overrides', () => {
         const css = `
             @theme { --color-primary: #fff; }
